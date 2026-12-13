@@ -1,0 +1,1 @@
+export const URL='https://jwyzjprhpwzwxxnvqhdz.supabase.co', KEY='sb_publishable_i-MkXIaI39haHsTfK4LzTQ_XANvgF4M', OWNER='6ca59637-c857-4e90-be6d-bdaab43f5ad9', SESSION_KEY="portfolio-connection-test";
