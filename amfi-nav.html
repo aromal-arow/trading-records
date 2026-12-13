@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private AMFI Test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font: 15px system-ui;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 16px;
+  }
+  button, input {
+    font: inherit;
+    padding: 10px;
+    margin: 8px 0;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 15px;
+    border: 1px solid #888;
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Private AMFI Test</h2>
+<p>Select an officially downloaded NAVAll.txt file.</p>
+
+<input type="file" id="file" accept=".txt,.csv">
+<button id="process">Process NAV</button>
+<button id="cache">View stored NAVs</button>
+
+<pre id="result">Ready</pre>
+
+<script type="module">
+import { createClient } from
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const sb = createClient(
+  "https://jwyzjprhpwzwxxnvqhdz.supabase.co",
+  "sb_publishable_i-MkXIaI39haHsTfK4LzTQ_XANvgF4M"
+);
+
+const output = document.getElementById("result");
+
+function bind(id, handler) {
+  document.getElementById(id).onclick = async () => {
+    output.textContent = "Working...";
+
+    try {
+      const { data: { session } } =
+        await sb.auth.getSession();
+
+      if (!session) {
+        throw new Error("Sign in to Arow's Portfolio first.");
+      }
+
+      const result = await handler(session);
+      output.textContent = JSON.stringify(result, null, 2);
+
+    } catch (e) {
+      output.textContent = e.message;
+    }
+  };
+}
+
+bind("process", async (session) => {
+  const file = document.getElementById("file").files[0];
+
+  if (!file) throw new Error("Select a NAV file first.");
+
+  if (file.size > 10000000) {
+    throw new Error("File exceeds size limit.");
+  }
+
+  const { data, error } = await sb.functions.invoke(
+    "amfi-nav",
+    {
+      body: { nav_text: await file.text() },
+      headers: {
+        Authorization: `Bearer ${session.access_token}`
+      }
+    }
+  );
+
+  if (error) {
+    let message = error.message;
+    try {
+      const detail = await error.context.json();
+      message = detail.error || message;
+    } catch {}
+    throw new Error(message);
+  }
+
+  return data;
+});
+
+bind("cache", async () => {
+  const { data, error } = await sb
+    .from("market_data_cache")
+    .select("instrument_code,instrument_name,price,price_date,source")
+    .eq("instrument_type", "MF")
+    .eq("source", "AMFI")
+    .order("instrument_code");
+
+  if (error) throw error;
+
+  return data;
+});
+</script>
+</body>
+</html>
