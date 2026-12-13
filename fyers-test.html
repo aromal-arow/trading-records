@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FYERS Connection Test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px system-ui; max-width: 600px;
+         margin: 40px auto; padding: 16px; }
+  button, input { font: inherit; padding: 10px;
+                  margin: 5px 0; }
+  input { width: 90%; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere;
+        padding: 15px; border: 1px solid #888;
+        border-radius: 8px; }
+</style>
+</head>
+<body>
+<h2>FYERS Connection Test</h2>
+<p>Read-only diagnostic page</p>
+
+<button id="connect">Connect FYERS</button>
+<button id="status">Check status</button>
+<button id="disconnect">Disconnect</button>
+
+<hr>
+<input id="symbols" value="NSE:RELIANCE-EQ,NSE:INFY-EQ">
+<button id="quotes">Fetch quotes</button>
+
+<pre id="result">Ready</pre>
+
+<script type="module">
+import { createClient } from
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const sb = createClient(
+  "https://jwyzjprhpwzwxxnvqhdz.supabase.co",
+  "sb_publishable_i-MkXIaI39haHsTfK4LzTQ_XANvgF4M"
+);
+
+const output = document.getElementById("result");
+
+async function invoke(name, body) {
+  const { data: { session } } =
+    await sb.auth.getSession();
+
+  if (!session) {
+    throw new Error(
+      "Sign in to Arow's Portfolio first."
+    );
+  }
+
+  const { data, error } =
+    await sb.functions.invoke(name, {
+      body,
+      headers: {
+        Authorization: `Bearer ${session.access_token}`
+      }
+    });
+
+  if (error) {
+    let message = error.message;
+    try {
+      const detail = await error.context.json();
+      message = detail.error || message;
+    } catch {}
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+function bind(id, handler) {
+  document.getElementById(id).onclick = async () => {
+    output.textContent = "Working...";
+    try {
+      const data = await handler();
+      output.textContent =
+        JSON.stringify(data, null, 2);
+    } catch (e) {
+      output.textContent = e.message;
+    }
+  };
+}
+
+bind("connect", async () => {
+  const data = await invoke("fyers-connect", {});
+  const url = new URL(data.authorization_url);
+
+  if (url.origin !== "https://api-t1.fyers.in") {
+    throw new Error("Unexpected authorization URL");
+  }
+
+  location.href = url.href;
+});
+
+bind("status", () =>
+  invoke("fyers-data", { action: "status" })
+);
+
+bind("quotes", () =>
+  invoke("fyers-data", {
+    action: "quotes",
+    symbols: document.getElementById("symbols")
+      .value.split(",").map(s => s.trim())
+      .filter(Boolean)
+  })
+);
+
+bind("disconnect", () =>
+  invoke("fyers-data", { action: "disconnect" })
+);
+</script>
+</body>
+</html>
