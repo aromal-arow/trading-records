@@ -1,0 +1,13 @@
+# Portfolio Tracker V3 — integration preview
+
+1. Keep V2 and the existing production application. Upload the four files in frontend/ to a new v3/ directory in the existing GitHub Pages repository. Open /v3/ and sign in. Existing V2 session storage is reused on the same origin.
+2. No new SQL is required for this preview: it uses the purchase-lot, holding-period and FYERS ingestion objects already tested.
+3. Back up the deployed fyers-data function before replacing it with edge/fyers-data.ts. The optional server secret FYERS_CACHE_ENABLED=true enables latest-price caching ONLY after confirming the provider permits it. Otherwise quotes remain session-only. Verify market timestamps are present and correct before enabling. Existing connect/callback functions remain unchanged.
+4. Do NOT deploy the AMFI cutover candidates yet. They stop updating legacy tables. Keep the existing bridge until V3 and the old frontend are reconciled. The candidates require live testing of refresh-log constraints and permissions; the manual candidate does not yet log refreshes.
+5. Test read-only pages first, then test add/edit/delete with a disposable record. Avoid editing real financial records until verified. Do not delete legacy tables.
+
+## Included
+System theme, auth loading screen, context-sensitive add, mobile sidebar dismissal, narrower weekends, all Swing positions, holding durations and purchase-lot details, IPO listing gain, corrected bond/FD reporting, capital comments, contextual accounts, stock name/symbol search, multi-year grouped analytics, cell selection, CSV export, financial events list, grouped read-only brokerage rates, optional FYERS cache integration.
+
+## Remaining / limitations
+This is an integration preview, not the full production release. No browser/device or live API testing was performed. JavaScript syntax checks only. Advanced analytics (drawdown, win rate, custom pivot), full statement subtotals, brokerage editing, new bond master and schedule import, manual NAV upload UI, profile dropdown, full privacy audit, and closed/partial lot regression tests remain. Financial calendar is an event list, not a month grid. Automatic AMFI refresh uses a 12-hour freshness heuristic and existing bridge; verify log access. Independent requests can still be slow; retry/backoff and request cancellation are not implemented. Partial data can result in incomplete totals; check error banner before relying on them. Existing IPO adjustment remains unused. No permanent cutover or cleanup performed. FYERS cache freshness uses provider timestamp, not retrieval date, and missing timestamps are not cached. Cache retention permission is not verified. The original V1 statement feedback was not fully recovered in this build.
